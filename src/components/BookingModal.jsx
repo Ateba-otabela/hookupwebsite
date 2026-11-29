@@ -11,6 +11,8 @@ export default function BookingModal({ listing, open, onClose }) {
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
   const [confirmed, setConfirmed] = useState(false)
+  const [isSending, setIsSending] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   useEffect(() => {
     if (!open) return
@@ -31,24 +33,43 @@ export default function BookingModal({ listing, open, onClose }) {
   const minimumDate = new Date().toISOString().slice(0, 10)
   const complete = date && time && name.trim() && email.trim()
 
-  const confirmBooking = (event) => {
+  const confirmBooking = async (event) => {
     event.preventDefault()
-    if (!complete) return
-    const existing = JSON.parse(localStorage.getItem('nachtkarte:demo-bookings') || '[]')
-    existing.push({
-      id: `demo-${Date.now()}`,
-      profileId: listing.id,
-      profileName: listing.name,
-      date,
-      time,
-      name,
-      email,
-      phone,
-      message,
-      createdAt: new Date().toISOString(),
-    })
-    localStorage.setItem('nachtkarte:demo-bookings', JSON.stringify(existing))
-    setConfirmed(true)
+    if (!complete || isSending) return
+
+    setIsSending(true)
+    setSubmitError('')
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/atebapatrice22@gmail.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          _subject: `Anfrage für ${listing.name}`,
+          _template: 'table',
+          name: name.trim(),
+          email: email.trim(),
+          _replyto: email.trim(),
+          phone: phone.trim() || 'Nicht angegeben',
+          profile: listing.name,
+          city: listing.city,
+          date,
+          time,
+          message: message.trim() || 'Keine zusätzliche Nachricht',
+        }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok || (result?.success !== true && result?.success !== 'true')) {
+        throw new Error(result?.message || 'Die Anfrage konnte nicht versendet werden. Bitte prüfe die Verbindung und die FormSubmit-Aktivierung.')
+      }
+      setConfirmed(true)
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Die Anfrage konnte nicht versendet werden. Bitte versuche es erneut.')
+    } finally {
+      setIsSending(false)
+    }
   }
 
   return (
@@ -59,10 +80,10 @@ export default function BookingModal({ listing, open, onClose }) {
           <div className="booking-confirmation">
             <CheckCircle2 size={48} />
             <p className="eyebrow">Demo-Bestätigung</p>
-            <h2 id="booking-title">Anfrage vorgemerkt</h2>
-            <p>Deine Demo-Buchung für <strong>{listing.name}</strong> wurde nur lokal in diesem Browser gespeichert.</p>
+            <h2 id="booking-title">Anfrage gesendet</h2>
+            <p>Deine Anfrage für <strong>{listing.name}</strong> wurde von FormSubmit angenommen und an den Website-Betreiber weitergeleitet.</p>
             <div className="confirmation-summary"><span>{date}</span><strong>{time} Uhr</strong></div>
-            <p className="demo-disclaimer">Es wurde kein tatsächlicher Termin gebucht und keine Anfrage an eine reale Person gesendet.</p>
+            <p className="demo-disclaimer">Das ist keine bestätigte Buchung. Die Profile auf dieser Website sind fiktiv.</p>
             <button type="button" className="button button-orange full-button" onClick={onClose}>Schließen</button>
           </div>
         ) : (
@@ -83,8 +104,9 @@ export default function BookingModal({ listing, open, onClose }) {
               <aside className="booking-summary">
                 <h3>Buchungsübersicht</h3>
                 <dl><div><dt>Profil</dt><dd>{listing.name}</dd></div><div><dt>Datum</dt><dd>{date || 'Auswählen'}</dd></div><div><dt>Uhrzeit</dt><dd>{time ? `${time} Uhr` : 'Auswählen'}</dd></div><div><dt>Preis ab</dt><dd>{listing.price} €</dd></div></dl>
-                <p>Frontend-Demo: Keine echte Buchung</p>
-                <button type="submit" className="button button-orange full-button" disabled={!complete}>CONFIRM BOOKING</button>
+                <p>Deine Angaben werden per FormSubmit an atebapatrice22@gmail.com gesendet. Beim ersten Versand muss die Empfängeradresse über die Aktivierungs-E-Mail bestätigt werden.</p>
+                {submitError && <p className="booking-submit-error" role="alert" aria-live="assertive">{submitError}</p>}
+                <button type="submit" className="button button-orange full-button" disabled={!complete || isSending}>{isSending ? 'SENDING…' : 'SEND REQUEST'}</button>
               </aside>
             </form>
           </>

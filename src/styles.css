@@ -240,6 +240,7 @@ button { cursor: pointer; }
 .booking-summary dt { color:#747b8c; }
 .booking-summary dd { margin:0; text-align:right; font-weight:700; }
 .booking-summary p { color:#747b8c; font-size:11px; }
+.booking-summary .booking-submit-error { margin:12px 0; padding:10px 12px; border-left:3px solid #b5473c; background:#fff0ee; color:#8f2d25; font-size:13px; font-weight:700; }
 .booking-summary button:disabled { opacity:.48; cursor:not-allowed; }
 .booking-confirmation { min-height:360px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; }
 .booking-confirmation > svg { color:#4d7a62; margin-bottom:12px; }
